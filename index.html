@@ -1,0 +1,1381 @@
+<!doctype html>
+<html lang="es">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🔬 Simulador de Óptica Geométrica</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='0.9em' font-size='90'>🔬</text></svg>">
+  <style>
+        body {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: white;
+            height: 100%;
+            overflow-x: auto;
+        }
+
+        .container {
+            display: flex;
+            height: 100vh;
+            min-height: 600px;
+        }
+
+        .controls {
+            width: 300px;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 20px;
+            overflow-y: auto;
+            backdrop-filter: blur(10px);
+        }
+
+        .simulation-area {
+            flex: 1;
+            position: relative;
+            background: linear-gradient(to bottom, #000428 0%, #004e92 100%);
+            overflow: hidden;
+        }
+
+        .control-group {
+            margin-bottom: 25px;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .control-group h3 {
+            margin: 0 0 15px 0;
+            color: #87CEEB;
+            font-size: 16px;
+        }
+
+        .control-item {
+            margin-bottom: 15px;
+        }
+
+        .control-item label {
+            display: block;
+            margin-bottom: 5px;
+            font-size: 14px;
+            color: #E0E0E0;
+        }
+
+        .slider {
+            width: 100%;
+            height: 6px;
+            border-radius: 3px;
+            background: rgba(255, 255, 255, 0.3);
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        .slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #4CAF50;
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+        }
+
+        .slider::-moz-range-thumb {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #4CAF50;
+            cursor: pointer;
+            border: none;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            flex: 1;
+            min-width: 80px;
+        }
+
+        .btn-primary {
+            background: #4CAF50;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #45a049;
+            transform: translateY(-1px);
+        }
+
+        .btn-secondary {
+            background: #2196F3;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #1976D2;
+            transform: translateY(-1px);
+        }
+
+        .btn.active {
+            background: #FF9800;
+            box-shadow: 0 4px 12px rgba(255, 152, 0, 0.4);
+        }
+
+        .canvas-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        #simulationCanvas {
+            width: 100%;
+            height: 100%;
+            cursor: crosshair;
+        }
+
+        .info-panel {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 15px;
+            border-radius: 10px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            min-width: 200px;
+        }
+
+        .info-panel h4 {
+            margin: 0 0 10px 0;
+            color: #87CEEB;
+            font-size: 14px;
+        }
+
+        .info-item {
+            margin-bottom: 8px;
+            font-size: 12px;
+            color: #E0E0E0;
+        }
+
+        .value-display {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 4px 8px;
+            border-radius: 4px;
+            display: inline-block;
+            min-width: 60px;
+            text-align: center;
+            margin-left: 10px;
+            font-family: monospace;
+        }
+
+        .welcome-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .welcome-screen.hidden {
+            display: none;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes fadeOut {
+            from { opacity: 1; }
+            to { opacity: 0; }
+        }
+
+        .welcome-content {
+            text-align: center;
+            padding: 40px;
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 20px;
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+            max-width: 600px;
+        }
+
+        .welcome-content h1 {
+            font-size: 42px;
+            margin: 0 0 10px 0;
+            color: #87CEEB;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+        }
+
+        .welcome-content .subtitle {
+            font-size: 18px;
+            color: #E0E0E0;
+            margin-bottom: 40px;
+            opacity: 0.9;
+        }
+
+        .option-cards {
+            display: flex;
+            gap: 30px;
+            justify-content: center;
+            margin-top: 30px;
+        }
+
+        .option-card {
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.05) 100%);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            border-radius: 15px;
+            padding: 30px 25px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            min-width: 200px;
+        }
+
+        .option-card:hover {
+            transform: translateY(-10px);
+            border-color: rgba(255, 255, 255, 0.5);
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.4);
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.15) 0%, rgba(255, 255, 255, 0.1) 100%);
+        }
+
+        .option-card.lens:hover {
+            border-color: #4CAF50;
+            box-shadow: 0 15px 40px rgba(76, 175, 80, 0.4);
+        }
+
+        .option-card.mirror:hover {
+            border-color: #2196F3;
+            box-shadow: 0 15px 40px rgba(33, 150, 243, 0.4);
+        }
+
+        .option-icon {
+            font-size: 80px;
+            margin-bottom: 15px;
+            display: block;
+        }
+
+        .option-card h2 {
+            font-size: 24px;
+            margin: 10px 0;
+            color: white;
+        }
+
+        .option-card p {
+            font-size: 14px;
+            color: #B0B0B0;
+            margin: 10px 0 0 0;
+            line-height: 1.5;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                flex-direction: column;
+            }
+            
+            .controls {
+                width: 100%;
+                height: auto;
+                max-height: 300px;
+            }
+            
+            .info-panel {
+                position: relative;
+                top: auto;
+                right: auto;
+                margin: 10px;
+            }
+
+            .option-cards {
+                flex-direction: column;
+                gap: 20px;
+            }
+
+            .welcome-content {
+                margin: 20px;
+                padding: 30px 20px;
+            }
+
+            .welcome-content h1 {
+                font-size: 32px;
+            }
+        }
+    </style>
+  <style>@view-transition { navigation: auto; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+  <script src="/_sdk/element_sdk.js" type="text/javascript"></script>
+  <script src="https://cdn.tailwindcss.com" type="text/javascript"></script>
+ </head>
+ <body><!-- Pantalla de bienvenida -->
+  <div class="welcome-screen" id="welcomeScreen">
+   <div class="welcome-content">
+    <h1>🔬 Simulador de Óptica Geométrica</h1>
+    <p class="subtitle">Explora cómo la luz interactúa con lentes y espejos</p>
+    <div class="option-cards">
+     <div class="option-card lens" onclick="startSimulation('lens')"><span class="option-icon">🔍</span>
+      <h2>Lentes</h2>
+      <p>Explora la refracción de la luz a través de lentes convergentes y divergentes</p>
+     </div>
+     <div class="option-card mirror" onclick="startSimulation('mirror')"><span class="option-icon">🪞</span>
+      <h2>Espejos</h2>
+      <p>Descubre la reflexión de la luz en espejos cóncavos y convexos</p>
+     </div>
+    </div>
+   </div>
+  </div>
+  <div class="container">
+   <div class="controls">
+    <div class="control-group">
+     <h3>🔬 Tipo de Elemento</h3>
+     <div class="button-group"><button class="btn btn-primary active" onclick="setElementType('lens')">Lente</button> <button class="btn btn-secondary" onclick="setElementType('mirror')">Espejo</button>
+     </div>
+    </div>
+    <div class="control-group" id="lensTypeGroup" style="display: none;">
+     <h3>🔍 Tipo de Lente</h3>
+     <div class="button-group"><button class="btn btn-primary active" onclick="setLensType('biconvex')">Biconvexa</button> <button class="btn btn-secondary" onclick="setLensType('biconcave')">Bicóncava</button>
+     </div>
+    </div>
+    <div class="control-group" id="lensAdvancedGroup" style="display: none;">
+     <h3>📊 Rayos</h3>
+     <div class="button-group"><button class="btn btn-primary active" onclick="setRayMode('principal')">Principal</button> <button class="btn btn-secondary" onclick="setRayMode('marginal')">Marginal</button>
+     </div>
+     <div class="button-group" style="margin-top: 10px;"><button class="btn btn-secondary" onclick="setRayMode('many')">Múltiples</button> <button class="btn btn-secondary" onclick="setRayMode('none')">Ninguno</button>
+     </div>
+     <div style="margin-top: 20px;">
+      <h3 style="margin-bottom: 15px;">🔄 Radio de Curvatura<span id="radiusSign"></span></h3>
+      <div class="control-item"><label>Radio: <span class="value-display" id="radiusDisplay">150</span> px</label> <input type="range" class="slider" id="radiusCurvature" min="50" max="300" value="150" oninput="updateRadius()">
+      </div>
+     </div>
+     <div style="margin-top: 15px;">
+      <h3 style="margin-bottom: 15px;">    Diámetro</h3>
+      <div class="control-item"><label>Altura: <span class="value-display" id="diameterDisplay">200</span> px</label> <input type="range" class="slider" id="diameter" min="100" max="300" value="200" oninput="updateDiameter()">
+      </div>
+     </div>
+     <div style="margin-top: 15px;">
+      <h3 style="margin-bottom: 15px;">🎨 Visualización</h3>
+      <div class="button-group"><button class="btn btn-primary active" onclick="toggleFocalPoints()">Puntos F</button> <button class="btn btn-secondary" onclick="toggleVirtualImage()">Img Virtual</button>
+      </div>
+      <div class="button-group" style="margin-top: 10px;"><button class="btn btn-primary active" onclick="toggleLabels()">Etiquetas</button> <button class="btn btn-secondary" onclick="toggleSecondPoint()">2do Punto</button>
+      </div>
+     </div>
+    </div>
+    <div class="control-group" id="mirrorTypeGroup" style="display: none;">
+     <h3>🪞 Tipo de Espejo</h3>
+     <div class="button-group"><button class="btn btn-primary active" onclick="setMirrorType('concave')">Cóncavo</button> <button class="btn btn-secondary" onclick="setMirrorType('convex')">Convexo</button> <button class="btn btn-secondary" onclick="setMirrorType('flat')">Plano</button>
+     </div>
+    </div>
+    <div class="control-group" id="mirrorAdvancedGroup" style="display: none;">
+     <h3>📊 Rayos</h3>
+     <div class="button-group"><button class="btn btn-primary active" onclick="setMirrorRayMode('principal')">Principal</button> <button class="btn btn-secondary" onclick="setMirrorRayMode('marginal')">Marginal</button>
+     </div>
+     <div class="button-group" style="margin-top: 10px;"><button class="btn btn-secondary" onclick="setMirrorRayMode('many')">Múltiples</button> <button class="btn btn-secondary" onclick="setMirrorRayMode('none')">Ninguno</button>
+     </div>
+     <div style="margin-top: 20px;" id="mirrorRadiusGroup">
+      <h3 style="margin-bottom: 15px;">🔄 Radio de Curvatura<span id="mirrorRadiusSign"></span></h3>
+      <div class="control-item"><label>Radio: <span class="value-display" id="mirrorRadiusDisplay">150</span> px</label> <input type="range" class="slider" id="mirrorRadiusCurvature" min="50" max="300" value="150" oninput="updateMirrorRadius()">
+      </div>
+     </div>
+     <div style="margin-top: 15px;">
+      <h3 style="margin-bottom: 15px;">📏 Diámetro</h3>
+      <div class="control-item"><label>Altura: <span class="value-display" id="mirrorDiameterDisplay">200</span> px</label> <input type="range" class="slider" id="mirrorDiameter" min="100" max="300" value="200" oninput="updateMirrorDiameter()">
+      </div>
+     </div>
+     <div style="margin-top: 15px;">
+      <h3 style="margin-bottom: 15px;">🎨 Visualización</h3>
+      <div class="button-group"><button class="btn btn-primary active" onclick="toggleMirrorFocalPoints()">Puntos F</button> <button class="btn btn-secondary" onclick="toggleMirrorVirtualImage()">Img Virtual</button>
+      </div>
+      <div class="button-group" style="margin-top: 10px;"><button class="btn btn-primary active" onclick="toggleMirrorLabels()">Etiquetas</button> <button class="btn btn-secondary" onclick="toggleMirrorSecondPoint()">2do Punto</button>
+      </div>
+     </div>
+    </div>
+    <div class="control-group">
+     <h3>⚙️ Propiedades del Elemento</h3>
+     <div class="control-item" id="focalControl"><label>Distancia Focal: <span class="value-display" id="focalDisplay">200</span> px</label> <input type="range" class="slider" id="focalLength" min="50" max="400" value="200" oninput="updateFocalLength()">
+     </div>
+     <div class="control-item"><label>Posición X: <span class="value-display" id="posXDisplay">400</span> px</label> <input type="range" class="slider" id="positionX" min="100" max="700" value="400" oninput="updatePosition()">
+     </div>
+     <div class="control-item"><label>Altura: <span class="value-display" id="heightDisplay">200</span> px</label> <input type="range" class="slider" id="elementHeight" min="100" max="300" value="200" oninput="updateHeight()">
+     </div>
+    </div>
+    <div class="control-group">
+     <h3>💡 Fuente de Luz</h3>
+     <div class="control-item"><label>Posición Y: <span class="value-display" id="lightYDisplay">300</span> px</label> <input type="range" class="slider" id="lightY" min="100" max="500" value="300" oninput="updateLightSource()">
+     </div>
+     <div class="control-item"><label>Ángulo: <span class="value-display" id="angleDisplay">0</span>°</label> <input type="range" class="slider" id="lightAngle" min="-45" max="45" value="0" oninput="updateLightSource()">
+     </div>
+     <div class="control-item"><label>Índice de Refracción: <span class="value-display" id="refractionDisplay">1.5</span></label> <input type="range" class="slider" id="refractionIndex" min="1.0" max="2.5" step="0.1" value="1.5" oninput="updateRefraction()">
+     </div>
+    </div>
+    <div class="control-group">
+     <h3>🎛️ Controles</h3>
+     <div class="button-group"><button class="btn btn-primary" onclick="toggleAnimation()">▶️ Animar</button> <button class="btn btn-secondary" onclick="resetSimulation()">     Reset</button>
+     </div>
+     <div class="button-group" style="margin-top: 10px;"><button class="btn btn-primary" onclick="toggleRays()">Rayos</button> <button class="btn btn-secondary" onclick="toggleGrid()">Rejilla</button>
+     </div>
+    </div>
+   </div>
+   <div class="simulation-area">
+    <div class="canvas-container">
+     <canvas id="simulationCanvas"></canvas>
+    </div>
+    <div class="info-panel">
+     <h4>📊 Información</h4>
+     <div class="info-item">
+      Velocidad de la luz: <span class="value-display">299,792,458 m/s</span>
+     </div>
+     <div class="info-item">
+      Tipo: <span class="value-display" id="currentType">Lente Convergente</span>
+     </div>
+     <div class="info-item">
+      Distancia focal: <span class="value-display" id="infoFocal">200 px</span>
+     </div>
+     <div class="info-item">
+      Magnificación: <span class="value-display" id="magnification">1.0x</span>
+     </div>
+     <div class="info-item">
+      Rayos activos: <span class="value-display" id="rayCount">3</span>
+     </div>
+    </div>
+   </div>
+  </div>
+  <script>
+        // Variables globales
+        let canvas, ctx;
+        let elementType = 'lens'; // 'lens' o 'mirror'
+        let lensType = 'biconvex'; // 'biconvex' o 'biconcave'
+        let mirrorType = 'concave'; // 'concave', 'convex', 'flat'
+        let focalLength = 200;
+        let elementPosition = { x: 400, y: 300 };
+        let elementHeight = 200;
+        let lightSource = { y: 300, angle: 0 };
+        let refractionIndex = 1.5;
+        let showRays = true;
+        let showGrid = false;
+        let animating = false;
+        let animationFrame = 0;
+        
+        // Variables avanzadas para lentes
+        let rayMode = 'principal'; // 'principal', 'marginal', 'many', 'none'
+        let radiusCurvature = 150;
+        let diameter = 200;
+        let showFocalPoints = true;
+        let showVirtualImage = false;
+        let showLabels = true;
+        let showSecondPoint = false;
+        
+        // Variables avanzadas para espejos
+        let mirrorRayMode = 'principal';
+        let mirrorRadiusCurvature = 150;
+        let mirrorDiameter = 200;
+        let showMirrorFocalPoints = true;
+        let showMirrorVirtualImage = false;
+        let showMirrorLabels = true;
+        let showMirrorSecondPoint = false;
+
+        // Inicialización
+        window.onload = function() {
+            canvas = document.getElementById('simulationCanvas');
+            ctx = canvas.getContext('2d');
+            
+            resizeCanvas();
+            window.addEventListener('resize', resizeCanvas);
+            
+            // Iniciar la simulación
+            animate();
+        };
+
+        function startSimulation(type) {
+            elementType = type;
+            
+            // Ocultar pantalla de bienvenida con animación
+            const welcomeScreen = document.getElementById('welcomeScreen');
+            welcomeScreen.style.animation = 'fadeOut 0.5s ease';
+            
+            setTimeout(() => {
+                welcomeScreen.classList.add('hidden');
+            }, 500);
+            
+            // Mostrar el grupo de controles correspondiente
+            if (type === 'lens') {
+                document.getElementById('lensTypeGroup').style.display = 'block';
+                document.getElementById('lensAdvancedGroup').style.display = 'block';
+                document.getElementById('mirrorTypeGroup').style.display = 'none';
+                document.getElementById('mirrorAdvancedGroup').style.display = 'none';
+                updateRadiusSign();
+            } else {
+                document.getElementById('lensTypeGroup').style.display = 'none';
+                document.getElementById('lensAdvancedGroup').style.display = 'none';
+                document.getElementById('mirrorTypeGroup').style.display = 'block';
+                document.getElementById('mirrorAdvancedGroup').style.display = 'block';
+                updateMirrorRadiusSign();
+            }
+            
+            // Actualizar botones según la selección
+            const buttons = document.querySelectorAll('.control-group .btn');
+            buttons.forEach(btn => {
+                btn.classList.remove('active');
+                if ((type === 'lens' && btn.textContent.includes('Lente')) ||
+                    (type === 'mirror' && btn.textContent.includes('Espejo'))) {
+                    btn.classList.add('active');
+                }
+            });
+            
+            updateInfo();
+        }
+
+        function resizeCanvas() {
+            const container = canvas.parentElement;
+            canvas.width = container.clientWidth;
+            canvas.height = container.clientHeight;
+            elementPosition.y = canvas.height / 2;
+            lightSource.y = canvas.height / 2;
+            updateLightSource();
+        }
+
+        function animate() {
+            if (animating) {
+                animationFrame += 0.02;
+            }
+            
+            drawSimulation();
+            requestAnimationFrame(animate);
+        }
+
+        function drawSimulation() {
+            // Limpiar canvas
+            ctx.fillStyle = 'rgba(0, 4, 40, 0.1)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // Dibujar rejilla si está activada
+            if (showGrid) {
+                drawGrid();
+            }
+            
+            // Dibujar eje óptico
+            drawOpticalAxis();
+            
+            // Dibujar elemento óptico
+            if (elementType === 'lens') {
+                drawLens();
+            } else {
+                drawMirror();
+            }
+            
+            // Dibujar rayos de luz
+            if (showRays) {
+                drawLightRays();
+            }
+            
+            // Dibujar fuente de luz
+            drawLightSource();
+            
+            // Dibujar puntos focales
+            drawFocalPoints();
+        }
+
+        function drawGrid() {
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
+            ctx.lineWidth = 1;
+            
+            // Líneas verticales
+            for (let x = 0; x < canvas.width; x += 50) {
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, canvas.height);
+                ctx.stroke();
+            }
+            
+            // Líneas horizontales
+            for (let y = 0; y < canvas.height; y += 50) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(canvas.width, y);
+                ctx.stroke();
+            }
+        }
+
+        function drawOpticalAxis() {
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.3)';
+            ctx.lineWidth = 2;
+            ctx.setLineDash([10, 5]);
+            
+            ctx.beginPath();
+            ctx.moveTo(0, elementPosition.y);
+            ctx.lineTo(canvas.width, elementPosition.y);
+            ctx.stroke();
+            
+            ctx.setLineDash([]);
+        }
+
+        function drawLens() {
+            const x = elementPosition.x;
+            const y = elementPosition.y;
+            const height = elementHeight;
+            
+            ctx.strokeStyle = '#4CAF50';
+            ctx.fillStyle = 'rgba(76, 175, 80, 0.2)';
+            ctx.lineWidth = 4;
+            
+            ctx.beginPath();
+            
+            // Usar radio de curvatura personalizado
+            const curvatureFactor = radiusCurvature / 10;
+            
+            if (lensType === 'biconvex') {
+                // Lente biconvexa (convergente)
+                const curvature = curvatureFactor;
+                ctx.moveTo(x - 10, y - height/2);
+                ctx.quadraticCurveTo(x - curvature, y, x - 10, y + height/2);
+                ctx.lineTo(x + 10, y + height/2);
+                ctx.quadraticCurveTo(x + curvature, y, x + 10, y - height/2);
+                ctx.closePath();
+            } else {
+                // Lente bicóncava (divergente)
+                const curvature = -curvatureFactor;
+                ctx.moveTo(x - 10, y - height/2);
+                ctx.quadraticCurveTo(x + curvature, y, x - 10, y + height/2);
+                ctx.lineTo(x + 10, y + height/2);
+                ctx.quadraticCurveTo(x - curvature, y, x + 10, y - height/2);
+                ctx.closePath();
+            }
+            
+            ctx.fill();
+            ctx.stroke();
+            
+            // Línea central de la lente
+            ctx.strokeStyle = '#4CAF50';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(x, y - height/2 - 10);
+            ctx.lineTo(x, y + height/2 + 10);
+            ctx.stroke();
+            
+            // Dibujar etiquetas si están activadas
+            if (showLabels && elementType === 'lens') {
+                ctx.fillStyle = '#FFFFFF';
+                ctx.font = '12px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText(lensType === 'biconvex' ? 'Biconvexa' : 'Bicóncava', x, y - height/2 - 25);
+                ctx.fillText(`n = ${refractionIndex.toFixed(1)}`, x, y + height/2 + 30);
+            }
+        }
+
+        function drawMirror() {
+            const x = elementPosition.x;
+            const y = elementPosition.y;
+            const height = elementHeight;
+            
+            ctx.strokeStyle = '#2196F3';
+            ctx.fillStyle = 'rgba(33, 150, 243, 0.3)';
+            ctx.lineWidth = 6;
+            
+            ctx.beginPath();
+            
+            // Usar radio de curvatura personalizado
+            const curvatureFactor = mirrorRadiusCurvature / 5;
+            
+            if (mirrorType === 'concave') {
+                // Espejo cóncavo
+                const curvature = -curvatureFactor;
+                ctx.moveTo(x, y - height/2);
+                ctx.quadraticCurveTo(x + curvature, y, x, y + height/2);
+                ctx.stroke();
+                
+                // Superficie reflectante
+                ctx.strokeStyle = '#87CEEB';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(x - 2, y - height/2);
+                ctx.quadraticCurveTo(x + curvature - 2, y, x - 2, y + height/2);
+                ctx.stroke();
+            } else if (mirrorType === 'convex') {
+                // Espejo convexo
+                const curvature = curvatureFactor;
+                ctx.moveTo(x, y - height/2);
+                ctx.quadraticCurveTo(x + curvature, y, x, y + height/2);
+                ctx.stroke();
+                
+                // Superficie reflectante
+                ctx.strokeStyle = '#87CEEB';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(x - 2, y - height/2);
+                ctx.quadraticCurveTo(x + curvature - 2, y, x - 2, y + height/2);
+                ctx.stroke();
+            } else {
+                // Espejo plano
+                ctx.moveTo(x, y - height/2);
+                ctx.lineTo(x, y + height/2);
+                ctx.stroke();
+                
+                // Superficie reflectante
+                ctx.strokeStyle = '#87CEEB';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(x - 2, y - height/2);
+                ctx.lineTo(x - 2, y + height/2);
+                ctx.stroke();
+            }
+            
+            // Dibujar etiquetas si están activadas
+            if (showMirrorLabels && elementType === 'mirror') {
+                ctx.fillStyle = '#FFFFFF';
+                ctx.font = '12px Arial';
+                ctx.textAlign = 'center';
+                let typeName = '';
+                if (mirrorType === 'concave') typeName = 'Cóncavo';
+                else if (mirrorType === 'convex') typeName = 'Convexo';
+                else typeName = 'Plano';
+                ctx.fillText(typeName, x, y - height/2 - 25);
+            }
+        }
+
+        function drawLightSource() {
+            const x = 50;
+            const y = lightSource.y;
+            
+            // Fuente de luz pulsante
+            const pulse = animating ? Math.sin(animationFrame * 5) * 0.3 + 1 : 1;
+            const radius = 8 * pulse;
+            
+            // Halo de luz
+            const gradient = ctx.createRadialGradient(x, y, 0, x, y, radius * 3);
+            gradient.addColorStop(0, 'rgba(255, 255, 0, 0.8)');
+            gradient.addColorStop(0.5, 'rgba(255, 255, 0, 0.3)');
+            gradient.addColorStop(1, 'rgba(255, 255, 0, 0)');
+            
+            ctx.fillStyle = gradient;
+            ctx.beginPath();
+            ctx.arc(x, y, radius * 3, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Fuente central
+            ctx.fillStyle = '#FFFF00';
+            ctx.beginPath();
+            ctx.arc(x, y, radius, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Borde
+            ctx.strokeStyle = '#FFA500';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+        }
+
+        function drawLightRays() {
+            const currentRayMode = elementType === 'lens' ? rayMode : mirrorRayMode;
+            
+            if (currentRayMode === 'none') return;
+            
+            const sourceX = 50;
+            const sourceY = lightSource.y;
+            const elementX = elementPosition.x;
+            const elementY = elementPosition.y;
+            
+            if (currentRayMode === 'principal') {
+                // Rayos principales
+                drawRay(sourceX, elementY, elementX, elementY, true, '#FF6B6B');
+                drawRay(sourceX, sourceY, elementX, sourceY, false, '#FFD93D');
+                const focusX = elementX - Math.abs(focalLength);
+                drawRay(sourceX, sourceY, focusX, elementY, true, '#6BCF7F');
+            } else if (currentRayMode === 'marginal') {
+                // Rayos marginales (por los bordes)
+                const topY = elementY - elementHeight / 2;
+                const bottomY = elementY + elementHeight / 2;
+                drawRay(sourceX, topY, elementX, topY, true, '#FF88FF');
+                drawRay(sourceX, bottomY, elementX, bottomY, true, '#88DDFF');
+            } else if (currentRayMode === 'many') {
+                // Múltiples rayos
+                for (let i = 0; i < 7; i++) {
+                    const offsetY = elementY - elementHeight/2 + (i * elementHeight/6);
+                    const hue = (i * 60) % 360;
+                    drawRay(sourceX, offsetY, elementX, offsetY, true, `hsl(${hue}, 70%, 60%)`);
+                }
+            }
+        }
+
+        function drawRay(x1, y1, x2, y2, throughFocus, color = '#FF6B6B') {
+            const lensX = elementPosition.x;
+            const lensY = elementPosition.y;
+            
+            // Rayo incidente
+            ctx.strokeStyle = animating ? 
+                `hsl(${(animationFrame * 50) % 360}, 70%, 60%)` : 
+                color;
+            ctx.lineWidth = 3;
+            ctx.setLineDash([]);
+            
+            // Efecto de movimiento de la luz
+            if (animating) {
+                const progress = (animationFrame * 2) % 1;
+                const currentX = x1 + (x2 - x1) * progress;
+                const currentY = y1 + (y2 - y1) * progress;
+                
+                if (progress < 1) {
+                    ctx.beginPath();
+                    ctx.moveTo(x1, y1);
+                    ctx.lineTo(currentX, currentY);
+                    ctx.stroke();
+                    
+                    // Punto de luz en movimiento
+                    ctx.fillStyle = '#FFFFFF';
+                    ctx.beginPath();
+                    ctx.arc(currentX, currentY, 4, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            } else {
+                ctx.beginPath();
+                ctx.moveTo(x1, y1);
+                ctx.lineTo(x2, y2);
+                ctx.stroke();
+            }
+            
+            // Rayo refractado/reflejado después del elemento óptico
+            if (elementType === 'lens') {
+                drawRefractedRay(x2, y2, throughFocus, color);
+            } else {
+                drawReflectedRay(x2, y2, throughFocus);
+            }
+        }
+
+        function drawRefractedRay(startX, startY, throughFocus, color = '#00FF88') {
+            const lensX = elementPosition.x;
+            const lensY = elementPosition.y;
+            
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 2;
+            ctx.setLineDash([5, 5]);
+            
+            let endX, endY;
+            
+            if (throughFocus) {
+                // Comportamiento según el tipo de lente
+                if (lensType === 'biconvex') {
+                    // Lente convergente - rayo paralelo se refracta hacia el foco
+                    endX = lensX + Math.abs(focalLength);
+                    endY = lensY;
+                } else {
+                    // Lente divergente - el rayo parece venir del foco
+                    endX = canvas.width;
+                    endY = lensY + (startY - lensY) * 2;
+                }
+            } else {
+                // Rayo por el centro óptico no se desvía
+                endX = canvas.width;
+                endY = startY;
+            }
+            
+            ctx.beginPath();
+            ctx.moveTo(startX, startY);
+            ctx.lineTo(endX, endY);
+            ctx.stroke();
+            
+            ctx.setLineDash([]);
+            
+            // Dibujar imagen virtual si está activada
+            if (showVirtualImage && lensType === 'biconcave') {
+                drawVirtualImagePoint(endX, endY);
+            }
+        }
+
+        function drawReflectedRay(startX, startY, throughFocus) {
+            const mirrorX = elementPosition.x;
+            const mirrorY = elementPosition.y;
+            
+            ctx.strokeStyle = '#FF88FF';
+            ctx.lineWidth = 2;
+            ctx.setLineDash([5, 5]);
+            
+            let endX, endY;
+            
+            if (mirrorType === 'flat') {
+                // Espejo plano - reflexión especular simple
+                endX = mirrorX - (startX - mirrorX);
+                endY = startY;
+            } else if (throughFocus) {
+                // Comportamiento según el tipo de espejo
+                if (mirrorType === 'concave') {
+                    // Espejo cóncavo - rayo paralelo se refleja hacia el foco
+                    endX = mirrorX - Math.abs(focalLength);
+                    endY = mirrorY;
+                } else {
+                    // Espejo convexo - el rayo parece venir del foco
+                    endX = 0;
+                    endY = mirrorY - (startY - mirrorY);
+                }
+            } else {
+                // Reflexión especular
+                endX = mirrorX - (startX - mirrorX);
+                endY = mirrorY - (startY - mirrorY);
+            }
+            
+            ctx.beginPath();
+            ctx.moveTo(startX, startY);
+            ctx.lineTo(endX, endY);
+            ctx.stroke();
+            
+            ctx.setLineDash([]);
+            
+            // Dibujar imagen virtual si está activada para espejos convexos o planos
+            if (showMirrorVirtualImage && (mirrorType === 'convex' || mirrorType === 'flat')) {
+                drawMirrorVirtualImagePoint(endX, endY);
+            }
+        }
+        
+        function drawMirrorVirtualImagePoint(x, y) {
+            ctx.fillStyle = 'rgba(100, 150, 255, 0.5)';
+            ctx.strokeStyle = '#0088FF';
+            ctx.lineWidth = 2;
+            ctx.setLineDash([3, 3]);
+            
+            ctx.beginPath();
+            ctx.arc(x - 50, y, 8, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            
+            if (showMirrorLabels) {
+                ctx.fillStyle = '#FFFFFF';
+                ctx.font = '12px Arial';
+                ctx.textAlign = 'center';
+                ctx.setLineDash([]);
+                ctx.fillText('Imagen Virtual', x - 50, y - 15);
+            }
+            
+            ctx.setLineDash([]);
+        }
+
+        function drawFocalPoints() {
+            const elementX = elementPosition.x;
+            const elementY = elementPosition.y;
+            
+            ctx.fillStyle = '#FFD700';
+            ctx.strokeStyle = '#FFA500';
+            ctx.lineWidth = 2;
+            
+            if (elementType === 'lens') {
+                if (!showFocalPoints) return;
+                
+                // Para lentes, dibujar dos focos
+                const focusX1 = elementX + focalLength;
+                const focusX2 = elementX - focalLength;
+                
+                // Foco derecho
+                ctx.beginPath();
+                ctx.arc(focusX1, elementY, 6, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+                
+                // Foco izquierdo
+                ctx.beginPath();
+                ctx.arc(focusX2, elementY, 6, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+                
+                // Etiquetas F
+                if (showLabels) {
+                    ctx.fillStyle = '#FFFFFF';
+                    ctx.font = '14px Arial';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('F', focusX1, elementY - 15);
+                    ctx.fillText('F', focusX2, elementY - 15);
+                }
+                
+                // Segundo punto (2F) si está activado
+                if (showSecondPoint) {
+                    const secondX1 = elementX + focalLength * 2;
+                    const secondX2 = elementX - focalLength * 2;
+                    
+                    ctx.fillStyle = '#87CEEB';
+                    ctx.strokeStyle = '#4682B4';
+                    
+                    ctx.beginPath();
+                    ctx.arc(secondX1, elementY, 5, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.stroke();
+                    
+                    ctx.beginPath();
+                    ctx.arc(secondX2, elementY, 5, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.stroke();
+                    
+                    if (showLabels) {
+                        ctx.fillStyle = '#FFFFFF';
+                        ctx.font = '12px Arial';
+                        ctx.fillText('2F', secondX1, elementY - 15);
+                        ctx.fillText('2F', secondX2, elementY - 15);
+                    }
+                }
+            } else {
+                // Para espejos
+                if (!showMirrorFocalPoints) return;
+                
+                // No dibujar puntos focales para espejo plano
+                if (mirrorType === 'flat') {
+                    return;
+                }
+                
+                // Para espejos, solo un foco
+                const focusX = elementX - Math.abs(focalLength);
+                
+                ctx.beginPath();
+                ctx.arc(focusX, elementY, 6, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+                
+                // Etiqueta F
+                if (showMirrorLabels) {
+                    ctx.fillStyle = '#FFFFFF';
+                    ctx.font = '14px Arial';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('F', focusX, elementY - 15);
+                }
+                
+                // Segundo punto (2F) si está activado
+                if (showMirrorSecondPoint) {
+                    const secondX = elementX - Math.abs(focalLength) * 2;
+                    
+                    ctx.fillStyle = '#87CEEB';
+                    ctx.strokeStyle = '#4682B4';
+                    
+                    ctx.beginPath();
+                    ctx.arc(secondX, elementY, 5, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.stroke();
+                    
+                    if (showMirrorLabels) {
+                        ctx.fillStyle = '#FFFFFF';
+                        ctx.font = '12px Arial';
+                        ctx.fillText('2F', secondX, elementY - 15);
+                    }
+                }
+            }
+        }
+        
+        function drawVirtualImagePoint(x, y) {
+            ctx.fillStyle = 'rgba(255, 100, 255, 0.5)';
+            ctx.strokeStyle = '#FF00FF';
+            ctx.lineWidth = 2;
+            ctx.setLineDash([3, 3]);
+            
+            ctx.beginPath();
+            ctx.arc(x - 100, y, 8, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            
+            if (showLabels) {
+                ctx.fillStyle = '#FFFFFF';
+                ctx.font = '12px Arial';
+                ctx.textAlign = 'center';
+                ctx.setLineDash([]);
+                ctx.fillText('Imagen Virtual', x - 100, y - 15);
+            }
+            
+            ctx.setLineDash([]);
+        }
+
+        // Funciones de control
+        function setElementType(type) {
+            elementType = type;
+            
+            // Mostrar el grupo de controles correspondiente
+            if (type === 'lens') {
+                document.getElementById('lensTypeGroup').style.display = 'block';
+                document.getElementById('lensAdvancedGroup').style.display = 'block';
+                document.getElementById('mirrorTypeGroup').style.display = 'none';
+                document.getElementById('mirrorAdvancedGroup').style.display = 'none';
+                updateRadiusSign();
+            } else {
+                document.getElementById('lensTypeGroup').style.display = 'none';
+                document.getElementById('lensAdvancedGroup').style.display = 'none';
+                document.getElementById('mirrorTypeGroup').style.display = 'block';
+                document.getElementById('mirrorAdvancedGroup').style.display = 'block';
+                updateMirrorRadiusSign();
+            }
+            
+            // Actualizar botones activos
+            document.querySelectorAll('.control-group .btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            event.target.classList.add('active');
+            
+            updateInfo();
+        }
+
+        function setLensType(type) {
+            lensType = type;
+            
+            // Actualizar botones activos
+            const lensButtons = document.querySelectorAll('#lensTypeGroup .btn');
+            lensButtons.forEach(btn => {
+                btn.classList.remove('active');
+            });
+            event.target.classList.add('active');
+            
+            updateRadiusSign();
+            updateInfo();
+        }
+        
+        function setRayMode(mode) {
+            rayMode = mode;
+            
+            // Actualizar botones activos
+            const rayButtons = document.querySelectorAll('#lensAdvancedGroup .btn');
+            rayButtons.forEach((btn, idx) => {
+                if (idx < 4) { // Solo los primeros 4 botones (rayos)
+                    btn.classList.remove('active');
+                }
+            });
+            event.target.classList.add('active');
+        }
+        
+        function updateRadius() {
+            radiusCurvature = parseInt(document.getElementById('radiusCurvature').value);
+            document.getElementById('radiusDisplay').textContent = radiusCurvature;
+        }
+        
+        function updateDiameter() {
+            diameter = parseInt(document.getElementById('diameter').value);
+            elementHeight = diameter;
+            document.getElementById('diameterDisplay').textContent = diameter;
+            document.getElementById('heightDisplay').textContent = diameter;
+            document.getElementById('elementHeight').value = diameter;
+        }
+        
+        function updateRadiusSign() {
+            const sign = lensType === 'biconcave' ? ' (-)' : '';
+            document.getElementById('radiusSign').textContent = sign;
+        }
+        
+        // Funciones para espejos
+        function setMirrorRayMode(mode) {
+            mirrorRayMode = mode;
+            
+            // Actualizar botones activos
+            const rayButtons = document.querySelectorAll('#mirrorAdvancedGroup .btn');
+            rayButtons.forEach((btn, idx) => {
+                if (idx < 4) { // Solo los primeros 4 botones (rayos)
+                    btn.classList.remove('active');
+                }
+            });
+            event.target.classList.add('active');
+        }
+        
+        function updateMirrorRadius() {
+            mirrorRadiusCurvature = parseInt(document.getElementById('mirrorRadiusCurvature').value);
+            document.getElementById('mirrorRadiusDisplay').textContent = mirrorRadiusCurvature;
+        }
+        
+        function updateMirrorDiameter() {
+            mirrorDiameter = parseInt(document.getElementById('mirrorDiameter').value);
+            elementHeight = mirrorDiameter;
+            document.getElementById('mirrorDiameterDisplay').textContent = mirrorDiameter;
+            document.getElementById('heightDisplay').textContent = mirrorDiameter;
+            document.getElementById('elementHeight').value = mirrorDiameter;
+        }
+        
+        function updateMirrorRadiusSign() {
+            const sign = mirrorType === 'concave' ? ' (-)' : '';
+            document.getElementById('mirrorRadiusSign').textContent = sign;
+        }
+        
+        function toggleMirrorFocalPoints() {
+            showMirrorFocalPoints = !showMirrorFocalPoints;
+            event.target.classList.toggle('active');
+        }
+        
+        function toggleMirrorVirtualImage() {
+            showMirrorVirtualImage = !showMirrorVirtualImage;
+            event.target.classList.toggle('active');
+        }
+        
+        function toggleMirrorLabels() {
+            showMirrorLabels = !showMirrorLabels;
+            event.target.classList.toggle('active');
+        }
+        
+        function toggleMirrorSecondPoint() {
+            showMirrorSecondPoint = !showMirrorSecondPoint;
+            event.target.classList.toggle('active');
+        }
+        
+        function toggleFocalPoints() {
+            showFocalPoints = !showFocalPoints;
+            event.target.classList.toggle('active');
+        }
+        
+        function toggleVirtualImage() {
+            showVirtualImage = !showVirtualImage;
+            event.target.classList.toggle('active');
+        }
+        
+        function toggleLabels() {
+            showLabels = !showLabels;
+            event.target.classList.toggle('active');
+        }
+        
+        function toggleSecondPoint() {
+            showSecondPoint = !showSecondPoint;
+            event.target.classList.toggle('active');
+        }
+
+        function setMirrorType(type) {
+            mirrorType = type;
+            
+            // Ocultar control de distancia focal si es espejo plano
+            const focalControl = document.getElementById('focalControl');
+            const mirrorRadiusGroup = document.getElementById('mirrorRadiusGroup');
+            
+            if (type === 'flat') {
+                focalControl.style.display = 'none';
+                mirrorRadiusGroup.style.display = 'none';
+            } else {
+                focalControl.style.display = 'block';
+                mirrorRadiusGroup.style.display = 'block';
+            }
+            
+            // Actualizar signo del radio
+            updateMirrorRadiusSign();
+            
+            // Actualizar botones activos
+            const mirrorButtons = document.querySelectorAll('#mirrorTypeGroup .btn');
+            mirrorButtons.forEach(btn => {
+                btn.classList.remove('active');
+            });
+            event.target.classList.add('active');
+            
+            updateInfo();
+        }
+
+        function updateFocalLength() {
+            focalLength = parseInt(document.getElementById('focalLength').value);
+            document.getElementById('focalDisplay').textContent = focalLength;
+            document.getElementById('infoFocal').textContent = focalLength + ' px';
+            updateInfo();
+        }
+
+        function updatePosition() {
+            elementPosition.x = parseInt(document.getElementById('positionX').value);
+            document.getElementById('posXDisplay').textContent = elementPosition.x;
+        }
+
+        function updateHeight() {
+            elementHeight = parseInt(document.getElementById('elementHeight').value);
+            document.getElementById('heightDisplay').textContent = elementHeight;
+        }
+
+        function updateLightSource() {
+            lightSource.y = parseInt(document.getElementById('lightY').value);
+            lightSource.angle = parseInt(document.getElementById('lightAngle').value);
+            document.getElementById('lightYDisplay').textContent = lightSource.y;
+            document.getElementById('angleDisplay').textContent = lightSource.angle;
+        }
+
+        function updateRefraction() {
+            refractionIndex = parseFloat(document.getElementById('refractionIndex').value);
+            document.getElementById('refractionDisplay').textContent = refractionIndex.toFixed(1);
+        }
+
+        function updateInfo() {
+            let type;
+            
+            if (elementType === 'lens') {
+                type = lensType === 'biconvex' ? 'Lente Biconvexa' : 'Lente Bicóncava';
+            } else {
+                if (mirrorType === 'concave') {
+                    type = 'Espejo Cóncavo';
+                } else if (mirrorType === 'convex') {
+                    type = 'Espejo Convexo';
+                } else {
+                    type = 'Espejo Plano';
+                }
+            }
+            
+            document.getElementById('currentType').textContent = type;
+            
+            // Calcular magnificación aproximada (solo si no es espejo plano)
+            if (mirrorType !== 'flat' || elementType === 'lens') {
+                const objectDistance = Math.abs(elementPosition.x - 50);
+                const imageDistance = (focalLength * objectDistance) / (objectDistance - focalLength);
+                const magnification = Math.abs(imageDistance / objectDistance);
+                
+                document.getElementById('magnification').textContent = 
+                    isFinite(magnification) ? magnification.toFixed(1) + 'x' : '∞';
+            } else {
+                document.getElementById('magnification').textContent = '1.0x';
+            }
+        }
+
+        function toggleAnimation() {
+            animating = !animating;
+            const btn = event.target;
+            btn.textContent = animating ? '⏸️ Pausar' : '▶️ Animar';
+        }
+
+        function toggleRays() {
+            showRays = !showRays;
+            event.target.classList.toggle('active');
+        }
+
+        function toggleGrid() {
+            showGrid = !showGrid;
+            event.target.classList.toggle('active');
+        }
+
+        function resetSimulation() {
+            // Resetear valores por defecto
+            focalLength = 200;
+            elementPosition.x = 400;
+            elementHeight = 200;
+            lightSource.y = canvas.height / 2;
+            lightSource.angle = 0;
+            refractionIndex = 1.5;
+            animating = false;
+            animationFrame = 0;
+            
+            // Actualizar controles
+            document.getElementById('focalLength').value = focalLength;
+            document.getElementById('positionX').value = elementPosition.x;
+            document.getElementById('elementHeight').value = elementHeight;
+            document.getElementById('lightY').value = lightSource.y;
+            document.getElementById('lightAngle').value = lightSource.angle;
+            document.getElementById('refractionIndex').value = refractionIndex;
+            
+            // Actualizar displays
+            updateFocalLength();
+            updatePosition();
+            updateHeight();
+            updateLightSource();
+            updateRefraction();
+            updateInfo();
+            
+            // Resetear botón de animación
+            document.querySelector('.btn-primary').textContent = '▶️ Animar';
+        }
+
+        // Inicializar información
+        setTimeout(updateInfo, 100);
+    </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9a76bf9063f0b6df',t:'MTc2NDYzNTc2OC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
